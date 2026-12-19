@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Relais campagne Muse</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --fond: #131022;
+        --fond-carte: #1d1933;
+        --bordure: #332c52;
+        --texte: #ece9f7;
+        --texte-doux: #a79fc4;
+        --violet: #8b5cf6;
+        --violet-clair: #c4b5fd;
+        --orange: #f97316;
+        --orange-clair: #fdba74;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--fond);
+        color: var(--texte);
+        font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      /* ---------- Mode redirection : page quasi invisible ---------- */
+      #ecran-redirection {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--fond);
+      }
+      #ecran-redirection p {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--texte-doux);
+        letter-spacing: 0.02em;
+      }
+
+      /* ---------- Mode statistiques ---------- */
+      #ecran-stats { display: none; }
+      .stats-wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      .stats-entete {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+      }
+      .stats-entete h1 {
+        margin: 0;
+        font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+        font-weight: 700;
+        line-height: 1.15;
+      }
+      .stats-entete h1 .accent { color: var(--orange); }
+      .maj {
+        margin: 0.45rem 0 0;
+        font-size: 0.85rem;
+        color: var(--texte-doux);
+      }
+      .btn-actualiser {
+        appearance: none;
+        border: 1px solid var(--violet);
+        background: var(--violet);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        font-size: 0.95rem;
+        padding: 0.55rem 1.2rem;
+        border-radius: 0.6rem;
+        cursor: pointer;
+        min-height: 2.75rem;
+      }
+      .btn-actualiser:hover { background: #7c4dff; }
+      .btn-actualiser:disabled { opacity: 0.55; cursor: default; }
+
+      .total-carte {
+        background: var(--fond-carte);
+        border: 1px solid var(--bordure);
+        border-radius: 1rem;
+        padding: 1.5rem 1.75rem;
+        margin-bottom: 1.75rem;
+      }
+      .total-carte .etiquette {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--texte-doux);
+      }
+      .total-carte .chiffre {
+        margin: 0.25rem 0 0;
+        font-size: clamp(2.6rem, 9vw, 3.8rem);
+        font-weight: 800;
+        line-height: 1;
+        color: var(--violet-clair);
+      }
+      .total-carte .chiffre .unite { color: var(--orange); font-size: 0.45em; font-weight: 700; }
+
+      .grille {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+      }
+      @media (max-width: 640px) {
+        .grille { grid-template-columns: 1fr; }
+      }
+      .carte {
+        background: var(--fond-carte);
+        border: 1px solid var(--bordure);
+        border-radius: 1rem;
+        padding: 1.25rem 1.5rem 1.5rem;
+      }
+      .carte h2 {
+        margin: 0 0 1rem;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+      .carte h2::before {
+        content: "";
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: var(--orange);
+        margin-right: 0.5rem;
+        vertical-align: 0.08em;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+      th, td { padding: 0.55rem 0.25rem; text-align: left; }
+      thead th {
+        color: var(--texte-doux);
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid var(--bordure);
+      }
+      tbody tr + tr td { border-top: 1px solid rgba(51, 44, 82, 0.55); }
+      td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+      td.nombre { font-weight: 700; color: var(--violet-clair); }
+      .vide { color: var(--texte-doux); font-size: 0.95rem; margin: 0.5rem 0 0; }
+
+      .message {
+        background: var(--fond-carte);
+        border: 1px solid var(--bordure);
+        border-radius: 1rem;
+        padding: 1.75rem;
+        font-size: 1rem;
+        line-height: 1.55;
+      }
+      .message strong { color: var(--orange-clair); }
+      .chargement { color: var(--texte-doux); }
+    </style>
+  </head>
+  <body>
+    <!-- Mode redirection (par défaut) : quasi invisible, le temps du saut. -->
+    <div id="ecran-redirection" role="status">
+      <p>Redirection…</p>
+    </div>
+
+    <!-- Mode statistiques (paramètre stats=1) : rempli par le script. -->
+    <div id="ecran-stats">
+      <div class="stats-wrap">
+        <div class="stats-entete">
+          <div>
+            <h1>Clics de la campagne <span class="accent">Muse</span></h1>
+            <p class="maj" id="maj">Chargement des statistiques…</p>
+          </div>
+          <button type="button" class="btn-actualiser" id="btn-actualiser">Actualiser</button>
+        </div>
+        <div id="stats-contenu">
+          <p class="chargement">Chargement…</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // =====================================================================
+      // CONFIGURATION SUPABASE — À COMPLÉTER
+      // Quand le projet Supabase de la campagne sera créé, colle ici :
+      //   - SUPABASE_URL       : l'URL du projet (ex. https://xxxxx.supabase.co)
+      //   - SUPABASE_ANON_KEY  : la clé publique « anon » du projet
+      // Tant que ces deux valeurs sont vides, la page redirige normalement
+      // mais aucun clic n'est enregistré, et le mode stats affiche un message.
+      // =====================================================================
+      var SUPABASE_URL = "https://mthfvafwptxmueawbiit.supabase.co";
+      var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10aGZ2YWZ3cHR4bXVlYXdiaWl0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NDcxODUsImV4cCI6MjExMzEyMzE4NX0.JniLs18uYTcWGSv9KbH-1agEuLa0302i53WY_JBR3Y8";
+
+      var PAGE_CAMPAGNE = "https://muse.ai/s/page-campagne-parrainage-muse-axu74hxifatmxq/XUJi-LEqRdyZ9U-TCFfZK_95MDbvZdSgW9HZcQqAuwg";
+
+      var parametres = new URLSearchParams(window.location.search);
+      var modeStats = parametres.get("stats") === "1";
+
+      function supabaseConfigure() {
+        return SUPABASE_URL !== "" && SUPABASE_ANON_KEY !== "";
+      }
+
+      function entetesSupabase() {
+        return {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+          "Content-Type": "application/json"
+        };
+      }
+
+      // ---------------------------------------------------------------------
+      // MODE REDIRECTION (défaut)
+      // ---------------------------------------------------------------------
+      function allerALaCampagne() {
+        window.location.replace(PAGE_CAMPAGNE);
+      }
+
+      function modeRedirection() {
+        // Filet de sécurité : redirection forcée après 1,2 s maximum,
+        // quoi qu'il arrive (réseau lent, erreur, Supabase non configuré).
+        window.setTimeout(allerALaCampagne, 1200);
+
+        var vagueBrute = parametres.get("v");
+        var vague = vagueBrute === null ? null : parseInt(vagueBrute, 10);
+        if (vague !== null && isNaN(vague)) { vague = null; }
+        var destinataire = parametres.get("to") || null;
+
+        if (supabaseConfigure()) {
+          try {
+            fetch(SUPABASE_URL + "/rest/v1/clics_campagne", {
+              method: "POST",
+              headers: entetesSupabase(),
+              body: JSON.stringify({ vague: vague, destinataire: destinataire }),
+              keepalive: true
+            }).catch(function () { /* l'échec ne bloque jamais la redirection */ });
+          } catch (e) { /* idem */ }
+        }
+
+        // Redirection immédiate, sans attendre l'enregistrement du clic.
+        allerALaCampagne();
+      }
+
+      // ---------------------------------------------------------------------
+      // MODE STATISTIQUES (stats=1)
+      // ---------------------------------------------------------------------
+      function echapper(texte) {
+        return String(texte)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formaterJour(valeur) {
+        // Accepte « 2026-12-19 », « 2026-12-19T… » ou un timestamp complet.
+        var texte = String(valeur);
+        var date = new Date(texte.length <= 10 ? texte + "T00:00:00" : texte);
+        if (isNaN(date.getTime())) { return texte; }
+        return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+      }
+
+      function nombreDepuis(ligne, cles) {
+        for (var i = 0; i < cles.length; i++) {
+          var v = ligne[cles[i]];
+          if (v !== undefined && v !== null && !isNaN(Number(v))) { return Number(v); }
+        }
+        return 0;
+      }
+
+      function afficherMessageNonBranche() {
+        document.getElementById("maj").textContent = "";
+        document.getElementById("stats-contenu").innerHTML =
+          '<div class="message"><strong>Le traçage n\'est pas encore branché.</strong><br>' +
+          'Le projet Supabase de la campagne n\'est pas encore configuré : aucun clic n\'est ' +
+          'enregistré pour le moment, donc aucune statistique ne peut s\'afficher. ' +
+          'Dès que l\'URL du projet et la clé publique seront renseignées dans la page relais, ' +
+          'les clics des prochaines vagues apparaîtront ici.</div>';
+      }
+
+      function afficherStats(donnees) {
+        // La fonction stats_campagne peut renvoyer un objet unique ou un tableau d'un élément.
+        var racine = Array.isArray(donnees) ? (donnees[0] || {}) : (donnees || {});
+
+        var parVague = racine.par_vague || racine.parVague || racine.vagues || [];
+        var parJour = racine.par_jour || racine.parJour || racine.jours || [];
+        var total = racine.total;
+        if (total === undefined || total === null || isNaN(Number(total))) {
+          total = parVague.reduce(function (somme, ligne) {
+            return somme + nombreDepuis(ligne, ["clics", "nombre", "count", "total"]);
+          }, 0);
+        }
+        total = Number(total);
+
+        var html = "";
+        html += '<div class="total-carte"><p class="etiquette">Total général</p>' +
+                '<p class="chiffre">' + total.toLocaleString("fr-FR") +
+                ' <span class="unite">clics</span></p></div>';
+
+        html += '<div class="grille">';
+
+        // Tableau par vague
+        html += '<section class="carte"><h2>Clics par vague</h2>';
+        if (parVague.length === 0) {
+          html += '<p class="vide">Aucun clic enregistré pour le moment.</p>';
+        } else {
+          html += '<table><thead><tr><th>Vague</th><th class="nombre">Clics</th></tr></thead><tbody>';
+          parVague.forEach(function (ligne) {
+            var vague = ligne.vague !== undefined ? ligne.vague : (ligne.numero !== undefined ? ligne.numero : "—");
+            html += '<tr><td>Vague ' + echapper(vague) + '</td><td class="nombre">' +
+                    nombreDepuis(ligne, ["clics", "nombre", "count", "total"]).toLocaleString("fr-FR") + '</td></tr>';
+          });
+          html += '</tbody></table>';
+        }
+        html += '</section>';
+
+        // Tableau par jour
+        html += '<section class="carte"><h2>Clics par jour</h2>';
+        if (parJour.length === 0) {
+          html += '<p class="vide">Aucun clic enregistré pour le moment.</p>';
+        } else {
+          html += '<table><thead><tr><th>Date</th><th class="nombre">Clics</th></tr></thead><tbody>';
+          parJour.forEach(function (ligne) {
+            var jour = ligne.jour !== undefined ? ligne.jour : (ligne.date !== undefined ? ligne.date : "—");
+            html += '<tr><td>' + echapper(formaterJour(jour)) + '</td><td class="nombre">' +
+                    nombreDepuis(ligne, ["clics", "nombre", "count", "total"]).toLocaleString("fr-FR") + '</td></tr>';
+          });
+          html += '</tbody></table>';
+        }
+        html += '</section></div>';
+
+        document.getElementById("stats-contenu").innerHTML = html;
+        document.getElementById("maj").textContent =
+          "Dernière mise à jour : " + new Date().toLocaleString("fr-FR", {
+            day: "numeric", month: "long", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+      }
+
+      function chargerStats() {
+        var bouton = document.getElementById("btn-actualiser");
+        if (!supabaseConfigure()) {
+          afficherMessageNonBranche();
+          return;
+        }
+        bouton.disabled = true;
+        fetch(SUPABASE_URL + "/rest/v1/rpc/stats_campagne", {
+          method: "POST",
+          headers: entetesSupabase(),
+          body: "{}"
+        })
+          .then(function (reponse) {
+            if (!reponse.ok) { throw new Error("HTTP " + reponse.status); }
+            return reponse.json();
+          })
+          .then(function (donnees) { afficherStats(donnees); })
+          .catch(function () { afficherMessageNonBranche(); })
+          .then(function () { bouton.disabled = false; });
+      }
+
+      function modeStatistiques() {
+        document.getElementById("ecran-redirection").style.display = "none";
+        document.getElementById("ecran-stats").style.display = "block";
+        document.getElementById("btn-actualiser").addEventListener("click", chargerStats);
+        chargerStats();
+      }
+
+      // ---------------------------------------------------------------------
+      // AIGUILLAGE
+      // ---------------------------------------------------------------------
+      if (modeStats) {
+        modeStatistiques();
+      } else {
+        modeRedirection();
+      }
+    </script>
+  </body>
+</html>
